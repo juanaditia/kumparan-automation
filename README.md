@@ -54,3 +54,23 @@ npm run report
 ## Testing Notes
 
 Testing is performed against the production website. Actions that permanently modify production data are excluded. Scenarios requiring manual authentication or external interactions are partially automated.
+
+## GraphQL API Testing
+
+The API tests use [GraphQLZero](https://graphqlzero.almansi.me/api) and run without a browser or the web testing flag.
+
+- Five queries cover users, post authors, pagination, photo albums, and completed todos.
+- Negative tests check an invalid ID type and an unknown field. Each test verifies the HTTP status and GraphQL response.
+- A simulated `createPost` mutation uses dummy data. Authentication and authorization tests do not apply to this public API.
+
+Run the API tests
+
+```bash
+npm run test:api
+```
+
+Open the HTML report
+
+```bash
+npm run report:api
+```

@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test --grep @guest",
+    "test:api": "playwright test -c playwright.api.config.ts",
+    "report:api": "playwright show-report playwright-report/api",
     "test:auth": "playwright test --grep @authenticated",
     "test:partial": "playwright test --grep @partial",
     "test:ci": "playwright test --grep @ci-safe",
