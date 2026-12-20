@@ -1,14 +1,37 @@
+# Local references and working notes
+/.local-references/
+/PROGRESS.md
+/docs/
 
-# Playwright
+# Dependencies and generated test artifacts
 node_modules/
 /test-results/
 /playwright-report/
+/checks/offline-report/
 /blob-report/
 /playwright/.cache/
-/playwright/.auth/
+screenshots/
+traces/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.webm
+*trace*.zip
+*.trace
+*.har
+*.log
+*.tsbuildinfo
 
 # Environment and authentication
 .env
 .env.*
-!.env.example
-/.auth/
+.auth/
+.npmrc
+credentials*.json
+storageState*.json
+storage-state*.json
+auth-state*.json
+*.p12
+*.pem
+*.key
