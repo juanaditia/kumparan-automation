@@ -6,10 +6,11 @@ export class HomePage {
   constructor(readonly page: Page) {}
 
   async openHeadline() {
-    const headlines = this.page.getByRole('link').filter({ visible: true, hasText: /\S.{24}/ });
-    const headline = headlines.and(this.page.locator('a[href*="/kumparannews/"]')).first();
-    const link = await control(headline);
-    const title = (await link.innerText()).trim();
+    const headline = this.page.getByTestId('media-card-title');
+    const link = await control(this.page.locator('a[href*="/kumparannews/"]')
+      .filter({ visible: true, has: headline }).first());
+    const title = (await link.getByTestId('media-card-title').innerText()).trim();
+    expect(title).toMatch(/\S/);
     const target = new URL((await link.getAttribute('href'))!, this.page.url());
     expect(isSiteOrigin(target.origin)).toBe(true);
     await link.click();

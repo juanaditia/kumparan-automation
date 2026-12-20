@@ -4,8 +4,9 @@ import { ArticlePage } from '../pages/article.page';
 import { readState } from '../helpers/state';
 import { missingLocators } from '../data/locators';
 import { blocked } from '../helpers/blocked';
+import { monitorAccess } from '../helpers/access';
 
-export const guest = base.extend<{ auth: AuthPage; article: ArticlePage; preflight: void }>({
+export const guest = base.extend<{ auth: AuthPage; article: ArticlePage; preflight: void; accessGuard: void }>({
   storageState: { cookies: [], origins: [] },
   preflight: [async ({ isMobile }, use, info) => {
     const id = info.title.split(' ')[0];
@@ -15,6 +16,22 @@ export const guest = base.extend<{ auth: AuthPage; article: ArticlePage; preflig
     const missing = missingLocators(id, !!isMobile);
     if (missing.length) return blocked(`Locator belum tersedia untuk ${missing.join(', ')}`);
     await use();
+  }, { auto: true }],
+  accessGuard: [async ({ context, preflight }, use, info) => {
+    let reason: string | undefined;
+    monitorAccess(context, info.title.split(' ')[0], event => {
+      if (reason) return;
+      info.annotations.push(event);
+      if (event.type === 'external-resource') {
+        console.warn(event.description);
+        return;
+      }
+      reason = `BLOCKED ${event.description}`;
+      console.error(reason);
+      void context.close({ reason });
+    });
+    await use();
+    if (reason) throw new Error(reason);
   }, { auto: true }],
   auth: async ({ page }, use) => { await use(new AuthPage(page)); },
   article: async ({ page, auth, isMobile }, use, info) => {

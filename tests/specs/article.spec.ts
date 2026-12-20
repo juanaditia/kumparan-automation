@@ -4,16 +4,19 @@ import { open, refresh } from '../helpers/navigation';
 import { inspected } from '../helpers/ui';
 import { HomePage } from '../pages/home.page';
 
-guest('TC07 Membuka artikel melalui halaman Beranda sebagai guest user @guest @ci-safe', async ({ page, auth }) => {
+guest('TC07 Membuka artikel melalui halaman Beranda sebagai guest user @guest @ci-safe', async ({ page, auth, isMobile }) => {
+  expect(await page.context().storageState()).toEqual({ cookies: [], origins: [] });
   await open(page, '/');
-  await auth.guest();
+  if (!isMobile) await auth.guest();
   const title = await new HomePage(page).openHeadline();
-  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  const heading = page.getByTestId('story-title');
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText(title);
   const body = inspected(page, 'ARTICLE_BODY');
   await body.scrollIntoViewIfNeeded();
   await expect(body).toBeVisible();
   await expect(body).toHaveText(/\S/);
-  await auth.guest();
+  await auth.guestArticle();
 });
 
 authenticated('TC08 Membuka artikel melalui URL yang tersedia sebagai user yang sudah login @authenticated', async ({ article, page, auth }) => {

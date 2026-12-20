@@ -15,10 +15,9 @@ authenticated('TC18 Memilih alasan pelaporan artikel sebagai user yang sudah log
 
 guest('TC19 Membuka form pelaporan tanpa memilih alasan sebagai guest user @guest @ci-safe', async ({ article, auth }) => {
   const form = await article.openReport();
-  await expect(inspected(form, 'REPORT_SELECTED')).toHaveCount(0);
-  await expect(inspected(form, 'REPORT_SUBMIT')).toBeDisabled();
+  await article.checkUnselectedReport(form);
   await article.cancelReport();
-  await auth.guest();
+  await auth.guestArticle();
 });
 
 authenticated('TC20 Memvalidasi batas karakter pada alasan pelaporan Lainnya @authenticated', async ({ article }) => {

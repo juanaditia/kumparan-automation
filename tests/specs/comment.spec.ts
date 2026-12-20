@@ -1,6 +1,6 @@
 import { authenticated, guest, expect } from '../fixtures/kumparan.fixture';
 import type { ArticlePage } from '../pages/article.page';
-import { control, inspected } from '../helpers/ui';
+import { closeBackdrop, control, inspected } from '../helpers/ui';
 
 const text = 'Artikel ini informatif.';
 
@@ -12,8 +12,13 @@ async function openComments(article: ArticlePage) {
   const input = inspected(panel, 'COMMENT_INPUT');
   const submit = inspected(panel, 'COMMENT_SUBMIT');
   const close = async () => {
-    if (await input.isVisible() && await input.isEditable()) await input.clear();
-    await (await control(inspected(panel, 'COMMENT_CLOSE'))).click();
+    if (await input.isVisible() && await input.isEditable()) {
+      await input.clear();
+      await expect(input).toHaveValue('');
+    }
+    const penutup = await control(inspected(page, 'COMMENT_CLOSE'));
+    if (guest.info().project.use.isMobile) await closeBackdrop(penutup);
+    else await penutup.click();
     await expect(panel).toBeHidden();
   };
   return { input, submit, close };
@@ -34,7 +39,9 @@ guest('TC16 Mengisi komentar sebagai guest user @guest @ci-safe', async ({ page,
   const prompt = inspected(page, 'COMMENT_LOGIN');
   await expect(input.or(prompt).filter({ visible: true }).first()).toBeVisible();
   if (!(await prompt.isVisible())) {
-    await input.click();
+    await expect(input).toHaveValue('');
+    await expect(submit).toBeDisabled();
+    if (await input.isEnabled()) await input.click();
     if (await input.isVisible() && await input.isEditable() && !(await prompt.isVisible())) {
       await input.fill(text);
       await expect(input).toHaveValue(text);
@@ -48,7 +55,7 @@ guest('TC16 Mengisi komentar sebagai guest user @guest @ci-safe', async ({ page,
     await expect(prompt).toBeVisible();
   }
   await close();
-  await auth.guest();
+  await auth.guestArticle();
 });
 
 authenticated('TC17 Memastikan komentar kosong tidak dapat dikirim @authenticated', async ({ article }) => {

@@ -2,21 +2,32 @@ import type { Locator, Page } from '@playwright/test';
 
 type Selector = string | ((root: Page | Locator) => Locator);
 type Registry = Record<string, Selector>;
-export const common: Registry = {};
-export const mobile: Registry = {};
+export const common: Registry = {
+  ARTICLE_BODY: root => root.getByTestId('story-paragraph').filter({ hasText: /\S/ }).first(),
+  NOT_FOUND: root => root.getByText('Maaf, halaman tidak ditemukan', { exact: true }),
+  REACTION_OPTIONS: root => root.getByTestId('reaction-popup-container').getByRole('button'),
+  REACTION_CLOSE: root => root.locator('body > div').filter({ has: root.getByTestId('reaction-popup-container') }),
+  COMMENT_PANEL: 'qa:comment-modal',
+  COMMENT_INPUT: root => root.getByTestId('input-comment').locator('textarea'),
+  COMMENT_SUBMIT: 'qa:btn-send-comment',
+  COMMENT_LOGIN: root => root.getByTestId('btn-save').filter({ hasText: 'Masuk' }),
+  REPORT_FORM: root => root.getByTestId('radio-btn-option-report-0')
+    .locator('xpath=ancestor::*[.//*[@data-qa-id="btn-report"] and .//*[@data-qa-id="btn-cancel"]][1]'),
+  REPORT_REASONS: root => root.getByTestId(/^radio-btn-option-report-\d+$/),
+  REPORT_SUBMIT: 'qa:btn-report',
+  REPORT_CANCEL: 'qa:btn-cancel',
+};
+export const mobile: Registry = {
+  COMMENT_CLOSE: 'qa:modal-overlay-undefined',
+};
 
 export const desktop: Registry = {
-  COMMENT_INPUT: root => root.getByPlaceholder('Tulis Komentar', { exact: true })
-    .or(root.getByLabel('Tulis Komentar', { exact: true })),
-  COMMENT_SUBMIT: root => root.getByRole('button', { name: /^submit$/i }),
-  COMMENT_CLOSE: root => root.getByRole('button', { name: /^close$/i }),
+  COMMENT_CLOSE: 'qa:btn-close-modal',
   SHARE_FACEBOOK: root => root.getByText('Facebook', { exact: true }),
   SHARE_X: root => root.getByText('X', { exact: true }),
   REPORT_SPAM: root => root.getByLabel('Spam, Komersial, atau Iklan', { exact: true }),
   REPORT_OTHER: root => root.getByLabel('Lainnya', { exact: true }),
   REPORT_INPUT: root => root.getByPlaceholder('Tulis alasan anda...', { exact: true }),
-  REPORT_SUBMIT: root => root.getByRole('button', { name: 'Laporkan', exact: true }),
-  REPORT_CANCEL: root => root.getByRole('button', { name: 'Batal', exact: true }),
 };
 
 const account = ['ACCOUNT_MENU'];
@@ -44,7 +55,7 @@ const required: Record<string, string[]> = {
   TC16: [...comment, 'COMMENT_LOGIN'],
   TC17: [...account, ...comment],
   TC18: [...account, ...report, 'REPORT_TITLE', 'REPORT_SPAM'],
-  TC19: [...report, 'REPORT_SELECTED'],
+  TC19: [...report, 'REPORT_REASONS'],
   TC20: [...account, ...report, 'REPORT_OTHER', 'REPORT_INPUT', 'REPORT_COUNTER'],
 };
 

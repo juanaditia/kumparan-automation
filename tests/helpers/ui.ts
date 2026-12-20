@@ -11,6 +11,17 @@ export async function control(candidate: Locator) {
   return (await byId.count()) === 1 ? byId : visible;
 }
 
+export async function closeBackdrop(backdrop: Locator) {
+  const position = { x: 8, y: 8 };
+  await expect(backdrop).toBeVisible();
+  const clear = await backdrop.evaluate((element, offset) => {
+    const box = element.getBoundingClientRect();
+    return document.elementFromPoint(box.left + offset.x, box.top + offset.y) === element;
+  }, position);
+  if (!clear) blocked('Area penutup tertutup elemen lain. Jangan klik pilihan di dalam panel.');
+  await backdrop.click({ position });
+}
+
 export function inspected(page: Page | Locator, key: string, fallback?: Locator): Locator {
   const selector = selectors(!!test.info().project.use.isMobile)[key];
   if (!selector && fallback) return fallback;

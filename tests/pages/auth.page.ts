@@ -20,11 +20,23 @@ export class AuthPage {
       await this.loginControls();
       return;
     }
-    await expect(signIn).toHaveAttribute('href', /^(https:\/\/kumparan\.com)?\/login(\?|$)/);
+    await expect(signIn).toHaveAttribute('href', /^(https:\/\/(m\.)?kumparan\.com)?\/login(\?|$)/);
+  }
+
+  async guestArticle() {
+    if (new URL(this.page.url()).origin !== mobileOrigin) return this.guest();
+    await expect(this.page.getByTestId('story-title')).toBeVisible();
+    await expect(this.page.getByTestId('btn-save')).toBeHidden();
+    expect(this.page.context().pages()).toHaveLength(1);
+    await this.page.getByTestId('burger-menu').click();
+    await this.guest();
   }
 
   async startGoogle() {
     await open(this.page, '/');
+    if (new URL(this.page.url()).origin === mobileOrigin) {
+      await this.page.getByTestId('burger-menu').click();
+    }
     await this.guest();
     await (await control(this.signIn)).click();
     await expect(this.page).toHaveURL(url => isSiteOrigin(url.origin) && url.pathname === '/login');

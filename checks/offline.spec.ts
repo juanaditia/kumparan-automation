@@ -6,7 +6,9 @@ import { isDestination, referencesArticle } from '../tests/helpers/share';
 import { article } from '../tests/data/article';
 import { AuthPage } from '../tests/pages/auth.page';
 import { missingLocators } from '../tests/data/locators';
-import { inspected } from '../tests/helpers/ui';
+import { closeBackdrop, inspected } from '../tests/helpers/ui';
+import { assessResponse, googleSignInBlocked, monitorAccess } from '../tests/helpers/access';
+import { ArticlePage } from '../tests/pages/article.page';
 
 test('Offline • kontrol login pada HTML sintetis', async ({ page }) => {
   await page.setContent(`<label>Email<input type="email"></label>
@@ -88,12 +90,12 @@ test('Offline • guest Mobile di halaman login tanpa link Masuk', async ({ page
 
 test('Offline • referensi Desktop dibatasi pada panel dan tidak diwariskan ke Mobile', async ({ page }) => {
   await page.setContent(`<button>close</button><button>Laporkan</button>
-    <section><textarea placeholder="Tulis Komentar"></textarea>
-    <button disabled>submit</button><button>close</button></section>
+    <section><div data-qa-id="input-comment"><textarea placeholder="Tulis komentar..."></textarea></div>
+    <button disabled data-qa-id="btn-send-comment">submit</button><button data-qa-id="btn-close-modal">close</button></section>
     <form><label><input type="radio" name="reason">Spam, Komersial, atau Iklan</label>
     <label><input type="radio" name="reason">Lainnya</label>
-    <input placeholder="Tulis alasan anda..."><button disabled>Laporkan</button>
-    <button>Batal</button></form><span>Facebook</span><span>X</span>`);
+    <input placeholder="Tulis alasan anda..."><button data-qa-id="btn-report" disabled>Laporkan</button>
+    <button data-qa-id="btn-cancel">Batal</button></form><span>Facebook</span><span>X</span>`);
   const panel = page.locator('section');
   const form = page.locator('form');
   await expect(inspected(panel, 'COMMENT_INPUT')).toBeEditable();
@@ -110,6 +112,48 @@ test('Offline • referensi Desktop dibatasi pada panel dan tidak diwariskan ke 
   expect(missingLocators('TC20', true)).toContain('REPORT_INPUT');
 });
 
+test('Offline • TC07 dan TC09 membedakan isi artikel dan halaman tidak ditemukan', async ({ page }) => {
+  await page.setContent(`<p data-qa-id="story-paragraph"></p>
+    <p data-qa-id="story-paragraph">Paragraf pertama.</p>
+    <p data-qa-id="story-paragraph">Paragraf berikutnya.</p>`);
+  await expect(inspected(page, 'ARTICLE_BODY')).toHaveText('Paragraf pertama.');
+  await expect(inspected(page, 'NOT_FOUND')).toHaveCount(0);
+  await page.setContent('<span>Maaf, halaman tidak ditemukan</span>');
+  await expect(inspected(page, 'NOT_FOUND')).toBeVisible();
+  await expect(inspected(page, 'ARTICLE_BODY')).toHaveCount(0);
+});
+
+test('Offline • TC14 menutup popup tanpa memilih reaction', async ({ page }) => {
+  await page.setContent(`<div style="position:fixed;inset:0" onclick="if(event.target===this)this.remove()">
+    <div data-qa-id="reaction-popup-container" style="margin:100px">
+      ${'<button onclick="document.title=1">Pilihan</button>'.repeat(6)}
+    </div></div>`);
+  const options = inspected(page, 'REACTION_OPTIONS');
+  await expect(options).toHaveCount(6);
+  await closeBackdrop(inspected(page, 'REACTION_CLOSE'));
+  await expect(options).toHaveCount(0);
+  await expect(page).toHaveTitle('');
+});
+
+test('Offline • TC16 membersihkan draf dan menutup panel tanpa mengirim komentar', async ({ page }) => {
+  await page.setContent(`<div><button data-qa-id="btn-close-modal" onclick="this.parentElement.remove()">Tutup</button>
+    <div data-qa-id="comment-modal"><div data-qa-id="input-comment">
+      <textarea oninput="this.nextElementSibling.disabled=!this.value"></textarea>
+      <button disabled data-qa-id="btn-send-comment" onclick="document.title=1">Kirim</button>
+    </div></div></div>`);
+  const panel = inspected(page, 'COMMENT_PANEL');
+  const input = inspected(panel, 'COMMENT_INPUT');
+  const submit = inspected(panel, 'COMMENT_SUBMIT');
+  await expect(submit).toBeDisabled();
+  await input.fill('Artikel ini informatif.');
+  await expect(submit).toBeEnabled();
+  await input.clear();
+  await expect(input).toHaveValue('');
+  await inspected(page, 'COMMENT_CLOSE').click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveTitle('');
+});
+
 test('Offline • HTTP 403 dan 429 menghentikan navigasi termasuk pada kasus 404', () => {
   const response = (status: number) => ({ status: () => status, ok: () => status === 200 });
   for (const code of [403, 429]) {
@@ -118,6 +162,119 @@ test('Offline • HTTP 403 dan 429 menghentikan navigasi termasuk pada kasus 404
   expect(() => checkAccess(response(404))).toThrow();
   checkAccess(response(404), true);
   checkAccess(response(200));
+});
+
+test('Offline • TC01 membedakan penolakan Google dari login dan verifikasi manual', () => {
+  for (const path of ['/signin/rejected', '/denied', '/signin/oauth2error']) {
+    expect(googleSignInBlocked(new URL(path, 'https://accounts.google.com'))).toBe(true);
+  }
+  for (const path of ['/signin', '/signin/challenge', '/signin?next=/rejected']) {
+    expect(googleSignInBlocked(new URL(path, 'https://accounts.google.com'))).toBe(false);
+  }
+  expect(googleSignInBlocked(new URL('https://accounts.google.com.example.invalid/rejected'))).toBe(false);
+});
+
+test('Offline • Guard membedakan aplikasi, media pasif dan pembatasan akses', () => {
+  const video = new URL('https://media.googlevideo.com/videoplayback?token=rahasia');
+  const media = assessResponse(video, 403, 'media', false, {}, 'GET');
+  expect(media?.type).toBe('external-resource');
+  expect(media?.description).not.toContain('rahasia');
+  expect(assessResponse(video, 200, 'media', false, {}, 'GET')).toBeUndefined();
+
+  for (const host of ['kumparan.com', 'm.kumparan.com', 'api.kumparan.com']) {
+    for (const status of [403, 429]) {
+      const event = assessResponse(new URL('https://' + host), status, 'fetch', false, {}, 'GET');
+      expect(event?.type).toBe('blocked');
+      expect(event?.description).toContain('Kumparan');
+    }
+  }
+  for (const url of ['https://googlevideo.com.example.org/videoplayback',
+    'https://notgooglevideo.com/videoplayback', 'https://media.googlevideo.com/watch']) {
+    expect(assessResponse(new URL(url), 403, 'media', false, {}, 'GET')?.type).toBe('blocked');
+  }
+  expect(assessResponse(video, 429, 'media', false, {}, 'GET')?.type).toBe('blocked');
+  expect(assessResponse(video, 403, 'document', true, {}, 'GET')?.type).toBe('blocked');
+  expect(assessResponse(video, 403, 'xhr', false, {}, 'GET')?.type).toBe('blocked');
+  expect(assessResponse(video, 403, 'media', false, {}, 'POST')?.type).toBe('blocked');
+  expect(assessResponse(video, 200, 'document', true, { 'cf-mitigated': 'challenge' }, 'GET')?.type).toBe('blocked');
+  for (const key of ['retry-after', 'www-authenticate', 'cf-mitigated', 'content-type']) {
+    const value = key === 'content-type' ? 'text/html' : 'challenge';
+    expect(assessResponse(video, 403, 'media', false, { [key]: value }, 'GET')?.type).toBe('blocked');
+  }
+});
+
+test('Offline • Guard tetap memeriksa respons dokumen pada tab lain', async ({ page, context }) => {
+  const events: string[] = [];
+  monitorAccess(context, 'TC11', event => events.push(event.type + ' ' + event.description));
+  await context.route('**/*', route => route.fulfill({
+    status: route.request().url().includes('/ditolak') ? 403 : 200,
+    contentType: 'text/html',
+    body: '<p>Simulasi lokal</p>',
+  }));
+  await page.goto('https://utama.invalid/');
+  const tab = await context.newPage();
+  expect(events).toEqual([]);
+  await tab.goto('https://tujuan.invalid/ditolak?token=rahasia');
+  expect(events).toEqual(['blocked HTTP 403 pihak ketiga (tujuan.invalid, document)']);
+});
+
+test('Offline • Guard menangkap verifikasi keamanan tanpa klik lanjutan', async ({ page, context }) => {
+  const events: string[] = [];
+  monitorAccess(context, 'TC19', event => events.push(event.type));
+  await page.setContent('<h1>Verify you are human</h1>');
+  await expect.poll(() => events).toContain('blocked');
+});
+
+test('Offline • TC19 memeriksa label yang terlihat dan status radio berukuran nol', async ({ page }) => {
+  await page.setContent(`<section>
+    <label data-qa-id="radio-btn-option-report-0">
+      <input type="radio" name="reason" style="position:absolute;width:0;height:0;opacity:0">Spam
+    </label>
+    <label data-qa-id="radio-btn-option-report-1">
+      <input type="radio" name="reason" style="position:absolute;width:0;height:0;opacity:0">Lainnya
+    </label>
+    <button data-qa-id="btn-report" disabled>Laporkan</button>
+    <button data-qa-id="btn-cancel">Batal</button>
+  </section>`);
+  const form = inspected(page, 'REPORT_FORM');
+  await expect(form.getByRole('radio').first()).toBeHidden();
+  await new ArticlePage(page).checkUnselectedReport(form);
+});
+
+test('Offline • TC19 Batal kembali ke artikel yang sama pada rute Mobile /full', async ({ page }) => {
+  await page.route('**/*', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<section>
+      <label data-qa-id="radio-btn-option-report-0"><input type="radio">Spam</label>
+      <button data-qa-id="btn-report" disabled>Laporkan</button>
+      <button data-qa-id="btn-cancel" onclick="history.replaceState(null, '', '${article.path}/full');
+        this.parentElement.remove(); document.querySelector('article').hidden=false">Batal</button>
+      </section><article hidden><h1>${article.title}</h1><p>Isi artikel.</p></article>`,
+  }));
+  await page.goto(mobileOrigin + '/report/story/' + article.path.split('/').at(-1));
+  await new ArticlePage(page).cancelReport();
+  await expect(page).toHaveURL(mobileOrigin + article.path + '/full');
+});
+
+test('Offline • TC19 menghentikan alur bila muncul tab tambahan', async ({ page, context }) => {
+  const events: string[] = [];
+  monitorAccess(context, 'TC19', event => events.push(event.description));
+  await page.setContent('<button onclick="window.open()">Buka tab lokal</button>');
+  await page.getByRole('button').click();
+  await expect.poll(() => events).toContainEqual(expect.stringContaining('Tab tak terduga'));
+});
+
+test('Offline • TC19 menolak tautan luar, artikel lain dan target tab baru sebelum klik', async ({ page }) => {
+  const path = '/report/story/' + article.path.split('/').at(-1);
+  for (const [href, target] of [['https://example.invalid/watch', ''], [origin + '/report/story/lain', ''],
+    [origin + path, '_blank']]) {
+    await page.setContent(`<div data-qa-id="story-footer-view">
+      <a href="${href}" target="${target}" onclick="document.title='klik';return false">Laporkan tulisan</a>
+    </div>`);
+    const pesan = target ? 'Laporan harus dibuka di tab artikel' : 'Tautan harus menuju laporan artikel';
+    await expect(new ArticlePage(page).openReport()).rejects.toThrow(pesan);
+    await expect(page).toHaveTitle('');
+  }
 });
 
 test('Offline • state tidak menyertakan domain Google atau domain mirip', async ({ context }) => {
