@@ -57,20 +57,51 @@ Testing is performed against the production website. Actions that permanently mo
 
 ## GraphQL API Testing
 
-The API tests use [GraphQLZero](https://graphqlzero.almansi.me/api) and run without a browser or the web testing flag.
+API automation testing using Playwright and [GraphQLZero](https://graphqlzero.almansi.me/api).
 
-- Five queries cover users, post authors, pagination, photo albums, and completed todos.
-- Negative tests check an invalid ID type and an unknown field. Each test verifies the HTTP status and GraphQL response.
-- A simulated `createPost` mutation uses dummy data. Authentication and authorization tests do not apply to this public API.
+### Test Coverage
 
-Run the API tests
+- User Data
+- Post and Author
+- Pagination
+- Photo and Album
+- Completed Todo
+- Invalid Input and Schema Validation
+- Create Post Mutation
+
+### Running API Tests
 
 ```bash
 npm run test:api
 ```
 
-Open the HTML report
+### API Test Report
 
 ```bash
 npm run report:api
 ```
+
+Authentication and authorization testing are not applicable to the selected public endpoint.
+
+## Playwright Agent
+
+Automated test generation using Playwright Planner and Generator for Desktop and Mobile Web.
+
+### Test Coverage
+
+- Invalid Email Format Validation
+
+### Test Artifacts
+
+- [Agent Prompt](specs/prompt.md)
+- [Test Plan](specs/tc05.md)
+- [Generated Test](tests/agent/format-email.spec.ts)
+
+### Running Tests
+
+```powershell
+$env:KUMPARAN_LIVE = '1'
+npx playwright test -c playwright.agent.config.ts --grep TC05
+Remove-Item Env:KUMPARAN_LIVE
+```
+
