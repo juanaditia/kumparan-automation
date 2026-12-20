@@ -67,17 +67,16 @@ export class ArticlePage {
     if (await cancel.evaluate(el => el instanceof HTMLButtonElement && !!el.form && el.type === 'submit')) {
       blocked('Tombol Batal terhubung ke submit form. Klik dibatalkan.');
     }
+    const reportOrigin = new URL(this.page.url()).origin;
     await cancel.click();
     await expect(form).toBeHidden();
-    if (new URL(this.page.url()).origin === mobileOrigin) {
-      await expect(this.page).toHaveURL(url => url.origin === mobileOrigin &&
-        (url.pathname === article.path || url.pathname === article.path + '/full'));
-      if (new URL(this.page.url()).pathname === article.path + '/full') {
-        const content = this.page.getByRole('article');
-        await expect(content.getByText(article.title, { exact: true })).toBeVisible();
-        await expect(content.getByRole('paragraph').filter({ hasText: /\S/ }).first()).toBeVisible();
-        return;
-      }
+    await expect(this.page).toHaveURL(url => isSiteOrigin(reportOrigin) && url.origin === reportOrigin &&
+      (url.pathname === article.path || url.pathname === article.path + '/full'));
+    if (new URL(this.page.url()).pathname === article.path + '/full') {
+      await expect(this.page.getByTestId('story-title')).toHaveText(article.title);
+      await expect(this.page.getByTestId('story-title')).toBeVisible();
+      await expect(this.page.getByRole('article').getByRole('paragraph').filter({ hasText: /\S/ }).first()).toBeVisible();
+      return;
     }
     await this.readable();
   }

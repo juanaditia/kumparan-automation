@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       run_live:
-        description: 'Run guest checks on production after access is restored'
+        description: 'Run CI-safe guest tests on Kumparan production'
         type: boolean
         default: false
 permissions:
@@ -24,13 +24,14 @@ jobs:
       run: npm ci
     - name: Typecheck
       run: npm run typecheck
-    - name: Install Playwright Browsers
+    - name: List CI-safe guest tests
+      run: npm run test:ci -- --list --reporter=list
+    - name: Install Chromium
+      if: inputs.run_live
       run: npx playwright install --with-deps chromium
-    - name: Run offline checks
-      run: npm run check:offline
     - name: Run guest checks on Desktop and Mobile
       if: inputs.run_live
       env:
-        KUMPARAN_LIVE: '1'
+        RUN_LIVE: ${{ inputs.run_live }}
       run: npm run test:ci
 

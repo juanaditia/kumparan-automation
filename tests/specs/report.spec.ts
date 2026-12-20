@@ -1,7 +1,7 @@
 import { authenticated, guest, expect } from '../fixtures/kumparan.fixture';
 import { article as reference } from '../data/article';
 import { control, inspected } from '../helpers/ui';
-import { acceptedReportInput, attemptExtraCharacter, maxReportLength, validCounter } from '../helpers/boundary';
+import { attemptExtraCharacter, maxReportLength, validCounter } from '../helpers/boundary';
 
 authenticated('TC18 Memilih alasan pelaporan artikel sebagai user yang sudah login @authenticated', async ({ article }) => {
   const form = await article.openReport();
@@ -40,11 +40,12 @@ authenticated('TC20 Memvalidasi batas karakter pada alasan pelaporan Lainnya @au
       }
       if (size === 81) await attemptExtraCharacter(input);
       const accepted = Math.min(size, maxReportLength);
-      await expect(input).toHaveValue('a'.repeat(accepted));
+      const expected = 'a'.repeat(accepted);
+      await expect(input).toHaveValue(expected);
       if (!accepted) await expect(submit).toBeDisabled();
       else await expect(submit).toBeEnabled();
       await expect.poll(async () => validCounter(await counter.innerText(), accepted)).toBe(true);
-      expect(acceptedReportInput(await input.inputValue(), size)).toBe(true);
+      expect(await input.inputValue()).toBe(expected);
     });
   }
   await input.clear();

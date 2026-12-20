@@ -3,11 +3,11 @@ import { isSiteOrigin } from './navigation';
 
 type AccessEvent = { type: 'blocked' | 'external-resource'; description: string };
 
-export function googleSignInBlocked(url: URL) {
+function googleSignInBlocked(url: URL) {
   return url.hostname === 'accounts.google.com' && /\/(rejected|denied|oauth2error)(\/|$)/i.test(url.pathname);
 }
 
-export function assessResponse(
+function assessResponse(
   url: URL, status: number, resource: string, navigation: boolean,
   headers: Record<string, string>, method: string,
 ): AccessEvent | undefined {
@@ -50,10 +50,10 @@ export function monitorAccess(context: BrowserContext, id: string, notify: (even
         if (frame === page.mainFrame()) checkGoogle();
       });
     }
-    if (report && page !== main) {
+    if ((report || id === 'TC07' || id === 'TC14') && page !== main) {
       const url = new URL(page.url());
       const target = url.pathname === '/watch' ? '/watch' : '';
-      notify({ type: 'blocked', description: `Tab tak terduga saat pelaporan: ${url.hostname || url.protocol}${target}` });
+      notify({ type: 'blocked', description: `Tab tak terduga pada ${id}: ${url.hostname || url.protocol}${target}` });
       return;
     }
     if (report) {
@@ -65,7 +65,7 @@ export function monitorAccess(context: BrowserContext, id: string, notify: (even
         }
       });
     }
-    const challenge = page.getByText(/verify (that )?you are human|checking your browser|verifikasi keamanan|verifikasi bahwa anda manusia|akses dibatasi|access denied|this browser or app may not be secure|browser atau aplikasi ini mungkin tidak aman/i)
+    const challenge = page.getByText(/verify (that )?you are human|checking your browser|just a moment\.\.\.|verifikasi keamanan|verifikasi bahwa anda manusia|akses dibatasi|access denied|this browser or app may not be secure|browser atau aplikasi ini mungkin tidak aman/i)
       .filter({ visible: true }).first();
     const stop = async () => notify({ type: 'blocked', description: 'Verifikasi keamanan atau pembatasan akses.' });
     void page.addLocatorHandler(challenge, stop);

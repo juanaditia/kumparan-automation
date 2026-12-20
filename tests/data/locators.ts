@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 type Selector = string | ((root: Page | Locator) => Locator);
 type Registry = Record<string, Selector>;
-export const common: Registry = {
+const common: Registry = {
   ARTICLE_BODY: root => root.getByTestId('story-paragraph').filter({ hasText: /\S/ }).first(),
   NOT_FOUND: root => root.getByText('Maaf, halaman tidak ditemukan', { exact: true }),
   REACTION_OPTIONS: root => root.getByTestId('reaction-popup-container').getByRole('button'),
@@ -17,11 +17,11 @@ export const common: Registry = {
   REPORT_SUBMIT: 'qa:btn-report',
   REPORT_CANCEL: 'qa:btn-cancel',
 };
-export const mobile: Registry = {
+const mobile: Registry = {
   COMMENT_CLOSE: 'qa:modal-overlay-undefined',
 };
 
-export const desktop: Registry = {
+const desktop: Registry = {
   COMMENT_CLOSE: 'qa:btn-close-modal',
   SHARE_FACEBOOK: root => root.getByText('Facebook', { exact: true }),
   SHARE_X: root => root.getByText('X', { exact: true }),

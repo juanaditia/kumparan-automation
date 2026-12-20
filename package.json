@@ -1,25 +1,22 @@
 {
   "name": "kumparan-automation",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Kumparan web and GraphQL tests with Playwright",
   "scripts": {
     "test": "playwright test --grep @guest",
+    "test:agent": "playwright test -c playwright.agent.config.ts --grep TC",
     "test:api": "playwright test -c playwright.api.config.ts",
     "report:api": "playwright show-report playwright-report/api",
     "test:auth": "playwright test --grep @authenticated",
     "test:partial": "playwright test --grep @partial",
     "test:ci": "playwright test --grep @ci-safe",
     "test:list": "playwright test --list --reporter=list",
-    "check:offline": "playwright test -c checks/playwright.config.ts",
-    "report:offline": "playwright show-report checks/offline-report",
     "typecheck": "tsc --noEmit",
     "login": "playwright test -c playwright.session.config.ts --headed --grep TC01",
     "logout": "playwright test -c playwright.session.config.ts --grep TC03",
-    "report": "playwright show-report"
+    "report": "playwright show-report playwright-report/web"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {

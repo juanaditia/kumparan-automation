@@ -21,7 +21,7 @@ export function readState(project: string): State | undefined {
   }
 }
 
-export function kumparanState(state: State) {
+function kumparanState(state: State) {
   return {
     cookies: state.cookies.filter(c => /(^|\.)kumparan\.com$/i.test(c.domain)),
     origins: state.origins.filter(o => isSiteOrigin(o.origin)),

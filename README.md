@@ -1,6 +1,6 @@
 # Kumparan Automation
 
-Automated functional testing for Kumparan Desktop and Mobile Web using Playwright and TypeScript, based on previously designed functional test cases.
+Automated functional testing for Kumparan Desktop and Mobile Web using Playwright and TypeScript. The automation scenarios are based on previously designed functional test cases.
 
 ## Test Coverage
 
@@ -25,63 +25,36 @@ npm ci
 npx playwright install chromium
 ```
 
-## Running Tests
+## Running Web Tests
 
-Enable live testing in PowerShell:
-
-```powershell
-$env:KUMPARAN_LIVE = '1'
-```
-
-Desktop Web:
+### Desktop Web
 
 ```bash
 npm test -- --project=desktop-chromium --headed
 ```
 
-Mobile Web:
+### Mobile Web
 
 ```bash
 npm test -- --project=mobile-chromium --headed
 ```
 
-## Test Report
+### Specific Test Case
 
 ```bash
-npm run report
+npx playwright test --grep TC05 --headed
 ```
 
-## Testing Notes
-
-Testing is performed against the production website. Actions that permanently modify production data are excluded. Scenarios requiring manual authentication or external interactions are partially automated.
-
-## GraphQL API Testing
-
-API automation testing using Playwright and [GraphQLZero](https://graphqlzero.almansi.me/api).
-
-### Test Coverage
-
-- User Data
-- Post and Author
-- Pagination
-- Photo and Album
-- Completed Todo
-- Invalid Input and Schema Validation
-- Create Post Mutation
-
-### Running API Tests
+### Authentication
 
 ```bash
-npm run test:api
+npm run login -- --project=desktop-chromium
+npm run test:auth -- --project=desktop-chromium --headed
+npm run test:partial -- --project=desktop-chromium --headed
+npm run logout -- --project=desktop-chromium
 ```
 
-### API Test Report
-
-```bash
-npm run report:api
-```
-
-Authentication and authorization testing are not applicable to the selected public endpoint.
+Authenticated tests require a valid local session. Google sign-in may require manual verification.
 
 ## Playwright Agent
 
@@ -89,19 +62,54 @@ Automated test generation using Playwright Planner and Generator for Desktop and
 
 ### Test Coverage
 
-- Invalid Email Format Validation
+- Invalid Email Format
+- Article Navigation
+- Reaction Options
 
 ### Test Artifacts
 
 - [Agent Prompt](specs/prompt.md)
-- [Test Plan](specs/tc05.md)
-- [Generated Test](tests/agent/format-email.spec.ts)
+- [Authentication Test Plan](specs/tc05.md)
+- [Article Test Plan](specs/artikel.md)
+- [Generated Tests](tests/agent)
 
-### Running Tests
+### Run Agent Tests
 
-```powershell
-$env:KUMPARAN_LIVE = '1'
-npx playwright test -c playwright.agent.config.ts --grep TC05
-Remove-Item Env:KUMPARAN_LIVE
+```bash
+npm run test:agent
 ```
 
+## GraphQL API Testing
+
+API testing using [GraphQLZero](https://graphqlzero.almansi.me/api), covering positive and negative scenarios, response validation, and mutation.
+
+```bash
+npm run test:api
+```
+
+## Test Reports
+
+### Web Automation
+
+```bash
+npm run report
+```
+
+### GraphQL API
+
+```bash
+npm run report:api
+```
+
+## Testing Strategy
+
+- Page Object Model and reusable fixtures.
+- Separate browser contexts for test isolation.
+- Desktop Chromium and Pixel 5 mobile emulation.
+- Sequential execution with one worker and no automatic retries.
+- Test timeout of 30 seconds, navigation timeout of 20 seconds, and assertion timeout of 10 seconds.
+- Draft cleanup and form cancellation.
+- Failure analysis using screenshots, traces, and test reports.
+- GitHub Actions with manual execution.
+
+Testing is conducted against the production website without submitting comments, reactions, reports, or shared content. Security restrictions must be respected.

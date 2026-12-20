@@ -5,24 +5,33 @@ import { readState } from '../helpers/state';
 import { missingLocators } from '../data/locators';
 import { blocked } from '../helpers/blocked';
 import { monitorAccess } from '../helpers/access';
+import { mobileOrigin } from '../helpers/navigation';
 
-export const guest = base.extend<{ auth: AuthPage; article: ArticlePage; preflight: void; accessGuard: void }>({
+export const test = base.extend<{ accessGuard: void; allowMediaError: boolean }>({
   storageState: { cookies: [], origins: [] },
-  preflight: [async ({ isMobile }, use, info) => {
-    const id = info.title.split(' ')[0];
-    if (process.env.KUMPARAN_LIVE !== '1') {
-      return blocked('Akses production dinonaktifkan. Lihat README.');
+  allowMediaError: false,
+  page: async ({ page, isMobile }, use) => {
+    if (isMobile) {
+      const closeAd = page.locator('#fo-sarc-con .sarc-close-con > img');
+      await page.addLocatorHandler(closeAd, async button => {
+        expect(new URL(page.url()).origin).toBe(mobileOrigin);
+        expect(await button.evaluate(el => el.closest('a') === null)).toBe(true);
+        await button.click();
+      }, { times: 1 });
     }
-    const missing = missingLocators(id, !!isMobile);
-    if (missing.length) return blocked(`Locator belum tersedia untuk ${missing.join(', ')}`);
-    await use();
-  }, { auto: true }],
-  accessGuard: [async ({ context, preflight }, use, info) => {
+    await use(page);
+  },
+  accessGuard: [async ({ context, allowMediaError }, use, info) => {
+    if ((process.env.CI || process.env.GITHUB_ACTIONS) &&
+        (process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || process.env.RUN_LIVE !== 'true' ||
+         !info.title.includes('@ci-safe'))) {
+      throw new Error('CI memerlukan persetujuan run_live untuk pengujian tamu yang aman.');
+    }
     let reason: string | undefined;
     monitorAccess(context, info.title.split(' ')[0], event => {
       if (reason) return;
       info.annotations.push(event);
-      if (event.type === 'external-resource') {
+      if (allowMediaError && event.type === 'external-resource') {
         console.warn(event.description);
         return;
       }
@@ -32,6 +41,15 @@ export const guest = base.extend<{ auth: AuthPage; article: ArticlePage; preflig
     });
     await use();
     if (reason) throw new Error(reason);
+  }, { auto: true }],
+});
+
+export const guest = test.extend<{ auth: AuthPage; article: ArticlePage; preflight: void }>({
+  allowMediaError: true,
+  preflight: [async ({ isMobile }, use, info) => {
+    const missing = missingLocators(info.title.split(' ')[0], !!isMobile);
+    if (missing.length) return blocked(`Locator belum tersedia untuk ${missing.join(', ')}`);
+    await use();
   }, { auto: true }],
   auth: async ({ page }, use) => { await use(new AuthPage(page)); },
   article: async ({ page, auth, isMobile }, use, info) => {

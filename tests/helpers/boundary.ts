@@ -2,10 +2,6 @@ import { expect, type Locator } from '@playwright/test';
 
 export const maxReportLength = 80;
 
-export function acceptedReportInput(value: string, size: number) {
-  return value === 'a'.repeat(Math.min(size, maxReportLength));
-}
-
 export function validCounter(text: string, length: number) {
   const numbers = text.match(/\d+/g)?.map(Number) ?? [];
   return length <= maxReportLength && numbers.length === 2 &&

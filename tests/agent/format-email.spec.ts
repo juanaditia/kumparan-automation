@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/kumparan.fixture';
 import { bukaLogin } from './login';
 
 test.describe('Validasi login tamu', () => {

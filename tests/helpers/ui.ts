@@ -14,6 +14,7 @@ export async function control(candidate: Locator) {
 export async function closeBackdrop(backdrop: Locator) {
   const position = { x: 8, y: 8 };
   await expect(backdrop).toBeVisible();
+  await backdrop.click({ position, trial: true });
   const clear = await backdrop.evaluate((element, offset) => {
     const box = element.getBoundingClientRect();
     return document.elementFromPoint(box.left + offset.x, box.top + offset.y) === element;

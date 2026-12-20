@@ -7,7 +7,6 @@
 node_modules/
 /test-results/
 /playwright-report/
-/checks/offline-report/
 /blob-report/
 /playwright/.cache/
 screenshots/
