@@ -1,6 +1,6 @@
 # Kumparan Automation
 
-Automated functional testing for Kumparan Desktop and Mobile Web using Playwright and TypeScript. The automation scenarios are based on previously designed functional test cases.
+Automated functional testing for Kumparan Desktop and Mobile Web using Playwright and TypeScript, based on previously designed functional test cases
 
 ## Test Coverage
 
@@ -54,11 +54,11 @@ npm run test:partial -- --project=desktop-chromium --headed
 npm run logout -- --project=desktop-chromium
 ```
 
-Authenticated tests require a valid local session. Google sign-in may require manual verification.
+Authenticated tests require a valid local session, while Google sign-in may require manual verification
 
 ## Playwright Agent
 
-Automated test generation using Playwright Planner and Generator for Desktop and Mobile Web.
+Automated test generation using Playwright Planner and Generator for Desktop and Mobile Web
 
 ### Test Coverage
 
@@ -81,7 +81,7 @@ npm run test:agent
 
 ## GraphQL API Testing
 
-API testing using [GraphQLZero](https://graphqlzero.almansi.me/api), covering positive and negative scenarios, response validation, and mutation.
+API testing using [GraphQLZero](https://graphqlzero.almansi.me/api), covering positive and negative scenarios, response validation, and mutation
 
 ```bash
 npm run test:api
@@ -103,13 +103,13 @@ npm run report:api
 
 ## Testing Strategy
 
-- Page Object Model and reusable fixtures.
-- Separate browser contexts for test isolation.
-- Desktop Chromium and Pixel 5 mobile emulation.
-- Sequential execution with one worker and no automatic retries.
-- Test timeout of 30 seconds, navigation timeout of 20 seconds, and assertion timeout of 10 seconds.
-- Draft cleanup and form cancellation.
-- Failure analysis using screenshots, traces, and test reports.
-- GitHub Actions with manual execution.
+- Page Object Model and reusable fixtures
+- Separate browser contexts for test isolation
+- Desktop Chromium and Pixel 5 mobile emulation
+- Sequential execution with one worker and no automatic retries
+- Test timeout of 30 seconds, navigation timeout of 20 seconds, and assertion timeout of 10 seconds
+- Draft cleanup and form cancellation
+- Failure analysis using screenshots, traces, and test reports
+- GitHub Actions with manual execution
 
-Testing is conducted against the production website without submitting comments, reactions, reports, or shared content. Security restrictions must be respected.
+Testing is conducted against the production website without submitting comments, reactions, reports, or shared content, while respecting existing security restrictions
