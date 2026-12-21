@@ -15,8 +15,13 @@ guest.describe('Validasi akun tidak valid', () => {
     const error = auth.rejected;
     const { email, password, submit } = await auth.loginForm();
     await email.fill('qa-negative@example.invalid');
+    await email.blur();
     await password.fill('Dummy-Only-2026!');
+    await password.blur();
+    await expect(email).toHaveValue('qa-negative@example.invalid');
+    await expect(password).not.toHaveValue('');
     await expect(error).toBeHidden();
+    await expect(submit, 'Masuk harus aktif sebelum kredensial tidak valid dapat diuji').toBeEnabled();
     await submit.click();
     await expect(error, 'Periksa manual jika muncul verifikasi keamanan').toBeVisible();
     await expect(error).toHaveText('Email atau Password Salah');

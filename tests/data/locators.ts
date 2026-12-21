@@ -37,6 +37,7 @@ const comment = ['COMMENT_PANEL', 'COMMENT_INPUT', 'COMMENT_SUBMIT', 'COMMENT_CL
 const report = ['REPORT_FORM', 'REPORT_SUBMIT', 'REPORT_CANCEL'];
 
 const required: Record<string, string[]> = {
+  'setup-email': menu,
   TC01: menu,
   TC02: account,
   TC03: [...menu, 'LOGOUT'],

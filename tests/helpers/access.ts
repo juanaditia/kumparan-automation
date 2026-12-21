@@ -65,8 +65,13 @@ export function monitorAccess(context: BrowserContext, id: string, notify: (even
         }
       });
     }
-    const challenge = page.getByText(/verify (that )?you are human|checking your browser|just a moment\.\.\.|verifikasi keamanan|verifikasi bahwa anda manusia|akses dibatasi|access denied|this browser or app may not be secure|browser atau aplikasi ini mungkin tidak aman/i)
-      .filter({ visible: true }).first();
+    let warning = page.getByText(/verify (that )?you are human|checking your browser|just a moment\.\.\.|verifikasi keamanan|verifikasi bahwa anda manusia|akses dibatasi|access denied|this browser or app may not be secure|browser atau aplikasi ini mungkin tidak aman/i);
+    if (['TC01', 'TC04', 'setup-email'].includes(id)) {
+      warning = warning
+        .or(page.getByText(/saya bukan robot|i['’]?m not a robot|i am not a robot|verifikasi captcha|verification failed/i))
+        .or(page.locator('iframe[title*="captcha" i], iframe[src^="https://challenges.cloudflare.com/"][src*="/turnstile/"]'));
+    }
+    const challenge = warning.filter({ visible: true }).first();
     const stop = async () => notify({ type: 'blocked', description: 'Verifikasi keamanan atau pembatasan akses.' });
     void page.addLocatorHandler(challenge, stop);
     void challenge.waitFor({ state: 'visible', timeout: 0 }).then(stop, () => {
